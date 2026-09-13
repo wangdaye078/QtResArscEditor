@@ -67,6 +67,7 @@ struct TTableValueEntry : public IResValue		//普通的值，一个名字对于�
 	ResTable_entry entry;
 	Res_value value;
 	//
+	QString raw_value;
 	PArscRichString svalue;
 	TTableValueEntry(QStringPool* _stringPool) : IResValue(_stringPool) {}
 	~TTableValueEntry() override { svalue.reset(); };
@@ -89,6 +90,7 @@ struct TTableValueEntry : public IResValue		//普通的值，一个名字对于�
 		TTableValueEntry* t_clone = new TTableValueEntry(m_stringPool);
 		t_clone->entry = entry;
 		t_clone->value = value;
+		t_clone->raw_value = raw_value;
 		t_clone->svalue = svalue;
 		return t_clone;
 	}
@@ -98,6 +100,7 @@ struct ResTable_pairs : public IResValue
 	ResTable_ref key;
 	Res_value value;
 	//
+	QString raw_value;
 	PArscRichString svalue;
 	ResTable_pairs(QStringPool* _stringPool) : IResValue(_stringPool) {}
 	~ResTable_pairs() override { svalue.reset(); };
@@ -120,6 +123,7 @@ struct ResTable_pairs : public IResValue
 		ResTable_pairs* t_clone = new ResTable_pairs(m_stringPool);
 		t_clone->key = key;
 		t_clone->value = value;
+		t_clone->raw_value = raw_value;
 		t_clone->svalue = svalue;
 		return t_clone;
 	}

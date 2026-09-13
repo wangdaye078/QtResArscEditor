@@ -622,6 +622,7 @@ QTreeWidgetItem* onWriteSpecificData(QXmlStreamWriter* _xmlWriter, const PTableP
 			_xmlWriter->writeAttribute("id", QString("0x%1").arg(0x7f000000 + (_typeId << 16) + _idx, 8, 16, QChar('0')));
 			_xmlWriter->writeAttribute("name", t_entryName);
 			_xmlWriter->writeAttribute("type", QString::number((uint32_t)t_pValueEntry->value.dataType));
+			_xmlWriter->writeAttribute("raw", t_pValueEntry->raw_value);
 			if (t_text.indexOf("<") >= 0 || t_text.indexOf("&") >= 0 || t_text.indexOf("\"") >= 0)
 				_xmlWriter->writeCDATA(t_text);
 			else
@@ -651,6 +652,7 @@ QTreeWidgetItem* onWriteSpecificData(QXmlStreamWriter* _xmlWriter, const PTableP
 			_xmlWriter->writeAttribute("id", QString::number(_idx));
 			_xmlWriter->writeAttribute("name", t_entryName);
 			_xmlWriter->writeAttribute("type", QString::number((uint32_t)t_pPairs->value.dataType));
+			_xmlWriter->writeAttribute("raw", t_pPairs->raw_value);
 			if (t_text.indexOf("<") >= 0 || t_text.indexOf("&") >= 0 || t_text.indexOf("\"") >= 0)
 				_xmlWriter->writeCDATA(t_text);
 			else
@@ -703,9 +705,10 @@ void QResArscEditor::onExportLocaleTriggered_slot(void)
 struct TTmpValue
 {
 	Res_value::_DataType type;
+	QString raw_data;
 	QString data;
-	TTmpValue(Res_value::_DataType _type = Res_value::_DataType::TYPE_NULL, const QString& _data = QString()) :
-		type(_type), data(_data) {
+	TTmpValue(Res_value::_DataType _type = Res_value::_DataType::TYPE_NULL, const QString& _raw_data = QString(), const QString& _data = QString()) :
+		type(_type), raw_data(_raw_data), data(_data) {
 	};
 };
 using TValueMap = QMap<QString, TTmpValue>;
@@ -738,7 +741,10 @@ QTreeWidgetItem* onImportSpecificData(QStringPool* _stringPool, const TValueMap&
 				PArscRichString t_rich(decodeRichText(_stringPool, t_tmpValue.data.replace(QString("\\n"), QChar(0x0A))));
 				t_rich = _stringPool->getRichString(t_rich);
 				t_value.data = t_rich->guid;
-				qDebug() << "translation id:" << t_name << "  " << t_pEntry->getValue(NULL)->string << " => " << t_rich->string;
+				//如果原来的字符串和导入表记录的原始字符串不一样，那就打印出来，方便找出官方有修改的地方
+				QString t_originalString = encodeRichText(t_pEntry->getValue(NULL).get()).replace(QChar(0x0A), QString("\\n"));
+				if (!t_tmpValue.raw_data.isEmpty() && t_originalString != t_tmpValue.raw_data)
+					qDebug() << "translation id:" << t_name << "  " << t_pEntry->getValue(NULL)->string << " => " << t_rich->string;
 			}
 			else
 				t_value.data = QEditDialog::qstringToData(t_name, t_tmpValue.type, t_tmpValue.data);
@@ -784,10 +790,10 @@ void QResArscEditor::onImportLocaleTriggered_slot(void)
 		QString t_tagName = t_childDom.tagName();
 		QString t_name = t_childDom.attribute("name");
 		if (t_tagName == "value")
-			t_valueMap.insert(t_name, TTmpValue((Res_value::_DataType)t_childDom.attribute("type").toUInt(), t_childDom.text()));
+			t_valueMap.insert(t_name, TTmpValue((Res_value::_DataType)t_childDom.attribute("type").toUInt(), t_childDom.attribute("raw"), t_childDom.text()));
 		else if (t_tagName == "array")
 			for (QDomElement t_valueDom = t_childDom.firstChildElement("item"); !t_valueDom.isNull(); t_valueDom = t_valueDom.nextSiblingElement("item"))
-				t_arrayMap[t_name].insert(t_valueDom.attribute("name"), TTmpValue((Res_value::_DataType)t_valueDom.attribute("type").toUInt(), t_valueDom.text()));
+				t_arrayMap[t_name].insert(t_valueDom.attribute("name"), TTmpValue((Res_value::_DataType)t_valueDom.attribute("type").toUInt(), t_valueDom.attribute("raw"), t_valueDom.text()));
 	}
 	t_ReadFile.close();
 	t_specData->traversalData(std::bind(&onImportSpecificData, m_parser->getStringPool(), t_valueMap, t_arrayMap,

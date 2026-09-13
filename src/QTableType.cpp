@@ -173,7 +173,10 @@ uint32_t TTableValueEntry::readBuff(const char* _buff)
 	value = *reinterpret_cast<const Res_value*>(_buff);
 
 	if (value.dataType == Res_value::_DataType::TYPE_STRING)
+	{
 		svalue = m_stringPool->getGuidRef(value.data);
+		raw_value = encodeRichText(svalue.get()).replace(QChar(0x0A), QString("\\n"));
+	}
 	return sizeof(ResTable_entry) + sizeof(Res_value);
 };
 void TTableValueEntry::writeBuff(const QStringPool* _keyPool, QByteArray& _buff)
@@ -211,7 +214,10 @@ uint32_t ResTable_pairs::readBuff(const char* _buff)
 	value = *reinterpret_cast<const Res_value*>(_buff);
 
 	if (value.dataType == Res_value::_DataType::TYPE_STRING)
+	{
 		svalue = m_stringPool->getGuidRef(value.data);
+		raw_value = encodeRichText(svalue.get()).replace(QChar(0x0A), QString("\\n"));
+	}
 	return sizeof(ResTable_ref) + sizeof(Res_value);
 }
 void ResTable_pairs::writeBuff(const QStringPool* _keyPool, QByteArray& _buff)
