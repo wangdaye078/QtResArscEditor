@@ -1,4 +1,5 @@
 #include "common/basicDefine.h"
+#include "common/QUtf8.h"
 #include "QAddLocaleDialog.h"
 #include "QAndroidAttribute.h"
 #include "QAppendDialog.h"
@@ -614,11 +615,13 @@ QTreeWidgetItem* onWriteSpecificData(QXmlStreamWriter* _xmlWriter, const PTableP
 			//因为本功能主要就是为汉化翻译等做的，所以只导出字符串类型的值，其他类型的值没什么意义，尤其是引用类型的值，导出后再导入就乱套了
 			if (t_pValueEntry->value.dataType != Res_value::_DataType::TYPE_STRING)
 				return NULL;
+			QString t_text = resValue2String(t_entryName, t_pValueEntry->value, t_pValueEntry->svalue);
+			if (QString_is_acsii(t_text) && t_entryName != QString("app_language_tag"))
+				return NULL;
 			_xmlWriter->writeStartElement("value");
 			_xmlWriter->writeAttribute("id", QString("0x%1").arg(0x7f000000 + (_typeId << 16) + _idx, 8, 16, QChar('0')));
 			_xmlWriter->writeAttribute("name", t_entryName);
 			_xmlWriter->writeAttribute("type", QString::number((uint32_t)t_pValueEntry->value.dataType));
-			QString t_text = resValue2String(t_entryName, t_pValueEntry->value, t_pValueEntry->svalue);
 			if (t_text.indexOf("<") >= 0 || t_text.indexOf("&") >= 0 || t_text.indexOf("\"") >= 0)
 				_xmlWriter->writeCDATA(t_text);
 			else
@@ -641,11 +644,13 @@ QTreeWidgetItem* onWriteSpecificData(QXmlStreamWriter* _xmlWriter, const PTableP
 			ResTable_pairs* t_pPairs = reinterpret_cast<ResTable_pairs*>(_v.value<PResValue>().get());
 			if (t_pPairs->value.dataType != Res_value::_DataType::TYPE_STRING)
 				return NULL;
+			QString t_text = resValue2String(t_entryName, t_pPairs->value, t_pPairs->svalue);
+			if (QString_is_acsii(t_text))
+				return NULL;
 			_xmlWriter->writeStartElement("item");
 			_xmlWriter->writeAttribute("id", QString::number(_idx));
 			_xmlWriter->writeAttribute("name", t_entryName);
 			_xmlWriter->writeAttribute("type", QString::number((uint32_t)t_pPairs->value.dataType));
-			QString t_text = resValue2String(t_entryName, t_pPairs->value, t_pPairs->svalue);
 			if (t_text.indexOf("<") >= 0 || t_text.indexOf("&") >= 0 || t_text.indexOf("\"") >= 0)
 				_xmlWriter->writeCDATA(t_text);
 			else
@@ -733,6 +738,7 @@ QTreeWidgetItem* onImportSpecificData(QStringPool* _stringPool, const TValueMap&
 				PArscRichString t_rich(decodeRichText(_stringPool, t_tmpValue.data.replace(QString("\\n"), QChar(0x0A))));
 				t_rich = _stringPool->getRichString(t_rich);
 				t_value.data = t_rich->guid;
+				qDebug() << "translation id:" << t_name << "  " << t_pEntry->getValue(NULL)->string << " => " << t_rich->string;
 			}
 			else
 				t_value.data = QEditDialog::qstringToData(t_name, t_tmpValue.type, t_tmpValue.data);

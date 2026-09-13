@@ -10,6 +10,7 @@
 #include <QString>
 
 //需要修改QMap.h文件，找到friend class QMultiMap<Key, T>，在后面加入friend class QMultiMap_modify<Key, T>;大概有3处
+//在class QMap前面添加template <class Key, class T> class QMultiMap_modify;
 template <class Key, class T>
 class QMultiMap_modify : public QMultiMap<Key, T>
 {

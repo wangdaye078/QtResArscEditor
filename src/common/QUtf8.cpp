@@ -68,3 +68,12 @@ QByteArray QString_to_utf8(const QString& _str)
 	t_arr.resize(t_arr.size() - 1);
 	return t_arr;
 }
+bool QString_is_acsii(const QString& _str)
+{
+	for (int i = 0; i < _str.length(); ++i)
+	{
+		if (_str.at(i).unicode() > 0x7F)
+			return false;
+	}
+	return true;
+}
