@@ -49,6 +49,12 @@ void myMessageHandler(QtMsgType _type, const QMessageLogContext& _context, const
 }
 int main(int argc, char* argv[])
 {
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+	QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
+#endif
+	QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+
 	QApplication app(argc, argv);
 #ifndef _DEBUG
 	qInstallMessageHandler(myMessageHandler);
