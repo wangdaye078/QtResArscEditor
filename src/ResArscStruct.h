@@ -318,15 +318,21 @@ struct ResTable_config
 	}
 };
 
+enum RESTABLE_TYPE_FLAG {
+	TYPE_FLAG_SPARSE = 0x01,
+	TYPE_FLAG_OFFSET16 = 0x02
+};
+
 struct ResTable_type
 {
 	ResChunk_header header;
 	enum
 	{
-		NO_ENTRY = 0xFFFFFFFF
+		NO_ENTRY = 0xFFFFFFFF,
+		NO_ENTRY16 = 0xFFFF
 	};
 	uint8_t id;				//<comment = "The type identifier this chunk is holding">;
-	uint8_t res0;				//<comment = "Must be 0">;
+	uint8_t flags;				//0,TYPE_FLAG_SPARSE,TYPE_FLAG_OFFSET16;
 	uint16_t res1;			//<comment = "Must be 0">;
 	uint32_t entryCount;		//<comment = "Number of uint32_t entry indices that follow">;
 	uint32_t entriesStart;		//<comment = "Offset from header where ResTable_entry data starts">;

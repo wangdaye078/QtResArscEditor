@@ -172,7 +172,7 @@ public:
 	TSpecificData(const TSpecificData&) = delete;
 	TSpecificData& operator=(const TSpecificData&) = delete;
 	~TSpecificData();
-	void readBuff(const char* _buff);
+	void readBuff(const char* _buff, uint32_t _default_entrycount);
 	void writeBuff(const QStringPool* _keyPool, QByteArray& _buff);
 	const ResTable_type& getType() const;
 	void traversalData(TRAVERSE_SPECIFIC_DATA_CALLBACK _callBack) const;
@@ -186,6 +186,7 @@ private:
 	QAndroidParser* m_parentParser;
 	ResTable_type m_tableType;
 	QVector<PResValue> m_entryValue;
+	bool m_shrink;	//是否以收缩方式存放entryOffset
 };
 using PSpecificData = QSharedPointer<TSpecificData>;
 Q_DECLARE_METATYPE(PSpecificData)

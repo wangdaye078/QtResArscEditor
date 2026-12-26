@@ -306,7 +306,7 @@ IResValue* readEntry(const char* _pBuff, QStringPool* _stringPool)
 	}
 	return t_tableValue;
 }
-void TSpecificData::readBuff(const char* _pBegin)
+void TSpecificData::readBuff(const char* _pBegin, uint32_t _default_entrycount)
 {
 	const char* t_pBuff = _pBegin;
 	m_tableType = *reinterpret_cast<const ResTable_type*>(t_pBuff);
@@ -314,9 +314,37 @@ void TSpecificData::readBuff(const char* _pBegin)
 	Q_ASSERT(m_tableType.config.size == sizeof(ResTable_config));
 	t_pBuff += sizeof(ResTable_type);
 
-	QVector<uint32_t> t_entryOffsets(m_tableType.entryCount);
-	memcpy(t_entryOffsets.data(), t_pBuff, m_tableType.entryCount * sizeof(uint32_t));
-	t_pBuff += m_tableType.entryCount * sizeof(uint32_t);
+	uint32_t t_entryCount = m_tableType.entryCount;
+	QVector<uint32_t> t_entryOffsets;
+	bool t_isOffset16 = (m_tableType.flags & TYPE_FLAG_OFFSET16) != 0;
+	bool t_isSparse = (m_tableType.flags & TYPE_FLAG_SPARSE) != 0;
+
+	if (t_isSparse)
+	{
+		m_tableType.entryCount = _default_entrycount;
+		t_entryOffsets.resize(m_tableType.entryCount);
+		//解压缩处理，entryOffsets是压缩后的数据，里面的值是一个uint32_t，低16位是原始entry的索引，高16位是原始entry的偏移量/4
+		const uint32_t* t_pshrinkOffset = reinterpret_cast<const uint32_t*>(t_pBuff);
+		memset(t_entryOffsets.data(), 0xFF, m_tableType.entryCount * sizeof(uint32_t));
+		for (uint32_t i = 0; i < t_entryCount; ++i)
+			t_entryOffsets[t_pshrinkOffset[i] & 0xFFFF] = (t_pshrinkOffset[i] >> 16) * sizeof(uint32_t);
+	}
+	else
+	{
+		t_entryOffsets.resize(m_tableType.entryCount);
+		if (t_isOffset16)
+		{
+			const uint16_t* t_pentryOffset = reinterpret_cast<const uint16_t*>(t_pBuff);
+			for (uint32_t i = 0; i < t_entryCount; ++i)
+			{
+				uint32_t t_entryOffset = t_pentryOffset[i];
+				t_entryOffsets[i] = (t_entryOffset == ResTable_type::NO_ENTRY16) ? ResTable_type::NO_ENTRY : t_entryOffset * 4;
+			}
+		}
+		else
+			memcpy(t_entryOffsets.data(), t_pBuff, m_tableType.entryCount * sizeof(uint32_t));
+	}
+	t_pBuff += t_entryCount * sizeof(uint32_t);
 
 	Q_ASSERT(t_pBuff == _pBegin + m_tableType.entriesStart);
 
@@ -330,17 +358,38 @@ void TSpecificData::readBuff(const char* _pBegin)
 }
 void TSpecificData::writeBuff(const QStringPool* _keyPool, QByteArray& _buff)
 {
+	uint32_t t_entryCount = 0;
+	for (int i = 0; i < m_entryValue.size(); ++i)
+	{
+		if (!m_entryValue[i].isNull())
+			++t_entryCount;
+	}
+	bool t_isOffset16 = (m_tableType.flags & TYPE_FLAG_OFFSET16) != 0;
+	bool t_isSparse = (m_tableType.flags & TYPE_FLAG_SPARSE) != 0;
+
 	int t_tableType_pos = _buff.size();
 	_buff.append(reinterpret_cast<const char*>(&m_tableType), sizeof(ResTable_type));
 	int t_entryOffsets_pos = _buff.size();
-	QVector<uint32_t> t_entryOffsets(m_tableType.entryCount);
-	_buff.append(reinterpret_cast<const char*>(t_entryOffsets.data()), m_tableType.entryCount * sizeof(uint32_t));
+	if (t_isSparse)
+		reinterpret_cast<ResTable_type*>(_buff.data() + t_tableType_pos)->entryCount = t_entryCount;
+
+	QVector<uint16_t> t_entryOffsets(t_isSparse ? t_entryCount * 2 : (t_isOffset16 ? m_tableType.entryCount : m_tableType.entryCount * 2));
+	_buff.append(reinterpret_cast<const char*>(t_entryOffsets.data()), t_entryOffsets.size() * sizeof(uint16_t));
 	reinterpret_cast<ResTable_type*>(_buff.data() + t_tableType_pos)->entriesStart = _buff.size() - t_tableType_pos;
 	int t_entryValue_pos = _buff.size();
+	uint32_t t_entryOffsets_idx = 0;
 	for (int i = 0; i < m_entryValue.size(); ++i)
 	{
 		PResValue t_ptrEntry = m_entryValue[i];
-		reinterpret_cast<uint32_t*>(_buff.data() + t_entryOffsets_pos)[i] = m_entryValue[i].isNull() ? ResTable_type::NO_ENTRY : _buff.size() - t_entryValue_pos;
+		if (t_isSparse)
+		{
+			if (!m_entryValue[i].isNull())
+				reinterpret_cast<uint32_t*>(_buff.data() + t_entryOffsets_pos)[t_entryOffsets_idx++] = (i & 0xFFFF) | ((_buff.size() - t_entryValue_pos) / 4 << 16);
+		}
+		else if (t_isOffset16)
+			reinterpret_cast<uint16_t*>(_buff.data() + t_entryOffsets_pos)[i] = m_entryValue[i].isNull() ? ResTable_type::NO_ENTRY16 : (_buff.size() - t_entryValue_pos) / 4;
+		else
+			reinterpret_cast<uint32_t*>(_buff.data() + t_entryOffsets_pos)[i] = m_entryValue[i].isNull() ? ResTable_type::NO_ENTRY : _buff.size() - t_entryValue_pos;
 		if (m_entryValue[i].isNull())
 			continue;
 		t_ptrEntry->writeBuff(_keyPool, _buff);
@@ -419,7 +468,11 @@ void QTableType::readBuff_head(const char* _buff)
 void QTableType::readBuff_specData(const char* _buff)
 {
 	PSpecificData t_pSpecificData(new TSpecificData(m_parentParser));
-	t_pSpecificData->readBuff(_buff);
+	//分默认组和后面的适配组（比如对地区适配或对分辨率适配），适配组的entryOffsets分压缩和非压缩
+	//对于非压缩的，entryOffsets的长度和默认组的一样，entryOffsets[i]就是第i个entry的偏移量
+	//对于压缩的，entryOffsets的长度和默认组的不一样，entryOffsets[i]是一个uint32_t，低16位是entry的索引，高16位是entry的偏移量/4
+	//对于压缩的，由于压缩了，我就不知道它实际应该多少，所以需要把默认组的entryCount传给它，让它知道应该有多少个entry
+	t_pSpecificData->readBuff(_buff, m_SpecDatas.size() == 0 ? 0 : m_SpecDatas[0]->getEntryCount());
 	m_SpecDatas.push_back(t_pSpecificData);
 	t_pSpecificData->traversalData(std::bind(&QTableType::onRefreshSpecificData, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
 }
