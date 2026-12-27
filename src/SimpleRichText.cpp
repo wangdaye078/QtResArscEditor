@@ -75,3 +75,12 @@ TArscRichString* decodeRichText(QStringPool* _stringPool, const QString& _input)
 	decodeRichText(_stringPool, t_richString->string, t_richString->styles, -1);
 	return t_richString;
 }
+bool isAsciiOnly(const QString& str)
+{
+	for (const QChar& ch : str) {
+		if (ch.unicode() > 0x7F) {
+			return false;
+		}
+	}
+	return true;
+}

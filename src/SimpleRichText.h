@@ -81,6 +81,6 @@ public:
 struct TArscRichString;
 extern QString encodeRichText(const TArscRichString* _input);
 extern TArscRichString* decodeRichText(QStringPool* _stringPool, const QString& _input);
-
+extern bool isAsciiOnly(const QString& str);
 
 #endif // SimpleRichText_h__

@@ -39,6 +39,7 @@ private:
 	void onAddAllValueTriggered_slot(void);
 	void onDeleteValueTriggered_slot(void);
 	void onEditValueTriggered_slot(void);
+	void onFindNextAsciiTriggered_slot(void);
 	void onAddAttributeTriggered_slot(void);
 	void onDeleteAttributeTriggered_slot(void);
 	void onAddLocaleTriggered_slot(void);
@@ -62,6 +63,10 @@ private:
 	void onRefreshTablePackageData(const QString& _packageName, ETreeItemType _type, uint32_t _typeId, const QString& _name, const QVariant& _v);
 	QTreeWidgetItem* onRefreshSpecificData(const PTablePackage& _package, uint32_t _typeId, QTreeWidgetItem* _parent, uint32_t _idx, EValueItemType _type, const QVariant& _v);
 	QTreeWidgetItem* onRefreshXmlElement(QTreeWidgetItem* _parent, const QVariant& _v);
+	QTreeWidgetItem* findTopTreeItemByID(uint32_t _id);
+	QTreeWidgetItem* findChildTreeItemByID(QTreeWidgetItem* _parent, uint32_t _id);
+	void findNextAsciiString_value(PSpecificData& _specData, uint32_t _id);
+	void findNextAsciiString_array(PSpecificData& _specData, uint32_t _arrayId, int _nextIndex);
 private:
 	QAndroidParser* m_parser;
 	QMenu* m_valueMenu;

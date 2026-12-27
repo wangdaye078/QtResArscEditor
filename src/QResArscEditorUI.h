@@ -62,6 +62,7 @@ private slots:
 	virtual void onAddAllValueTriggered_slot(void) = 0;
 	virtual void onDeleteValueTriggered_slot(void) = 0;
 	virtual void onEditValueTriggered_slot(void) = 0;
+	virtual void onFindNextAsciiTriggered_slot(void) = 0;
 	virtual void onAddAttributeTriggered_slot(void) = 0;
 	virtual void onDeleteAttributeTriggered_slot(void) = 0;
 	virtual void onAddLocaleTriggered_slot(void) = 0;
@@ -94,6 +95,7 @@ protected:
 	QAction* m_AC_ExpandAll;
 	QAction* m_AC_AddAttribute;
 	QAction* m_AC_DeleteAttribute;
+	QAction* m_AC_FindNextAscii;
 
 	QAction* m_AC_AddLocale;
 	QAction* m_AC_ExportLocale;

@@ -193,6 +193,7 @@ void QResArscEditor::onShowValueContextMenu_slot_TablePackage(const QPoint& _pos
 	//数组本身不能编辑，只能编辑子项
 	if (/*t_specIndex != 0 && */t_valueItem != NULL && t_valueItem->data(0, eValueItemRole_type).toUInt() != eValueItemType_array)
 		m_valueMenu->addAction(m_AC_EditValue);
+	m_valueMenu->addAction(m_AC_FindNextAscii);
 	if (m_valueMenu->actions().size() > 0)
 		m_valueMenu->addSeparator();
 	m_valueMenu->addAction(m_AC_ExpandAll);
@@ -285,13 +286,21 @@ QTreeWidgetItem* onTraversalDefaultSpecificData(const QSet<uint32_t>& _maskIdx, 
 	_keyIndexs->insert(_idx, t_Entry->getKeyIndex());
 	return NULL;
 }
-QTreeWidgetItem* onTraversalSpecificData(const QSet<uint32_t>& _maskIdx, QMap<uint32_t, uint32_t>* _keyIndexs, QTreeWidgetItem* _parent, uint32_t _idx, EValueItemType _type, const QVariant& _v)
+QTreeWidgetItem* onTraversalSpecificData_remove_contained(const QSet<uint32_t>& _maskIdx, QMap<uint32_t, uint32_t>* _keyIndexs, QTreeWidgetItem* _parent, uint32_t _idx, EValueItemType _type, const QVariant& _v)
 {
 	if (_type == eValueItemType_arrayend || _type == eValueItemType_arrayitem)
 		return NULL;
 	if (!_maskIdx.contains(_idx))
 		return NULL;
 	_keyIndexs->remove(_idx);
+	return NULL;
+}
+QTreeWidgetItem* onTraversalSpecificData_get_entrys(const QSet<uint32_t>& _maskIdx, QMap<uint32_t, uint32_t>* _keyIndexs, QTreeWidgetItem* _parent, uint32_t _idx, EValueItemType _type, const QVariant& _v)
+{
+	if (_type == eValueItemType_arrayend || _type == eValueItemType_arrayitem)
+		return NULL;
+	IResValue* t_Entry = _v.value<PResValue>().get();
+	_keyIndexs->insert(_idx, t_Entry->getKeyIndex());
 	return NULL;
 }
 QMap<uint32_t, uint32_t> findMissingItems(const PTableType& _tableType, const PSpecificData& _specData, const PSpecificData& _defaultSpecData)
@@ -308,7 +317,7 @@ QMap<uint32_t, uint32_t> findMissingItems(const PTableType& _tableType, const PS
 	//把所有默认的条目都加入进去
 	_defaultSpecData->traversalData(std::bind(&onTraversalDefaultSpecificData, t_maskIdx, &t_keyIndexs, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
 	//再把已有的条目删掉
-	_specData->traversalData(std::bind(&onTraversalSpecificData, t_maskIdx, &t_keyIndexs, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
+	_specData->traversalData(std::bind(&onTraversalSpecificData_remove_contained, t_maskIdx, &t_keyIndexs, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
 	//剩下的就是缺失的条目
 	return t_keyIndexs;
 }
@@ -493,6 +502,101 @@ void QResArscEditor::onEditValueTriggered_slot(void)
 	}
 	m_TW_value->clear();
 	onTreeCurrentItemChanged_slot(t_currentTreeItem, NULL);
+}
+void QResArscEditor::onFindNextAsciiTriggered_slot(void)
+{
+	QTreeWidgetItem* t_specItem = m_TW_tree->currentItem();
+	if (t_specItem == NULL)
+		return;
+	if (t_specItem->data(0, eTreeItemRole_type).toUInt() != eTreeItemType_spec)
+		return;
+	QTreeWidgetItem* t_valueItem = m_TW_value->currentItem();
+	if (t_valueItem == NULL)
+		return;
+	if (t_valueItem->data(0, eValueItemRole_type).toUInt() == eValueItemType_value)
+	{
+		uint32_t t_id = t_valueItem->data(0, eValueItemRole_id).toUInt();
+		PSpecificData t_specData = t_specItem->data(0, eTreeItemRole_value).value<PSpecificData>();
+		findNextAsciiString_value(t_specData, t_id);
+	}
+	else if (t_valueItem->data(0, eValueItemRole_type).toUInt() == eValueItemType_array)
+	{
+		uint32_t t_arrayId = t_valueItem->data(0, eValueItemRole_id).toUInt();
+		PSpecificData t_specData = t_specItem->data(0, eTreeItemRole_value).value<PSpecificData>();
+		findNextAsciiString_array(t_specData, t_arrayId, 0);
+	}
+	else if (t_valueItem->data(0, eValueItemRole_type).toUInt() == eValueItemType_arrayitem)
+	{
+		uint32_t t_arrayId = t_valueItem->parent()->data(0, eValueItemRole_id).toUInt();
+		uint32_t t_index = t_valueItem->data(0, eValueItemRole_id).toUInt();
+		PSpecificData t_specData = t_specItem->data(0, eTreeItemRole_value).value<PSpecificData>();
+		findNextAsciiString_array(t_specData, t_arrayId, t_index + 1);
+	}
+}
+void QResArscEditor::findNextAsciiString_value(PSpecificData& _specData, uint32_t _id)
+{
+	QMap<uint32_t, uint32_t> t_keyIndexs;
+	//把所有默认的条目都加入进去
+	QSet<uint32_t> t_maskIdx;
+	_specData->traversalData(std::bind(&onTraversalSpecificData_get_entrys, t_maskIdx, &t_keyIndexs, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
+	for (QMap<uint32_t, uint32_t>::iterator i = ++t_keyIndexs.find(_id); i != t_keyIndexs.end(); ++i)
+	{
+		PResValue t_pEntry = _specData->getEntry(i.key());
+		EValueItemType t_entryType = t_pEntry->getValueType();
+		Q_ASSERT(t_entryType == eValueItemType_value);
+		Res_value* t_pValue = NULL;
+		t_pEntry->getValue(&t_pValue);
+		if (t_pValue->dataType != Res_value::_DataType::TYPE_STRING)
+			continue;
+
+		PArscRichString t_richString = m_parser->getStringPool()->getGuidRef(t_pValue->data);
+		if (t_richString != NULL && isAsciiOnly(t_richString->string))
+		{
+			QTreeWidgetItem* t_pItem = findTopTreeItemByID(i.key());
+			if (t_pItem != NULL)
+			{
+				m_TW_value->setCurrentItem(t_pItem);
+				m_TW_value->scrollToItem(t_pItem);
+				return;
+			}
+		}
+	}
+}
+void QResArscEditor::findNextAsciiString_array(PSpecificData& _specData, uint32_t _arrayId, int _nextIndex)
+{
+	QMap<uint32_t, uint32_t> t_keyIndexs;
+	//把所有默认的条目都加入进去
+	QSet<uint32_t> t_maskIdx;
+	_specData->traversalData(std::bind(&onTraversalSpecificData_get_entrys, t_maskIdx, &t_keyIndexs, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
+	for (QMap<uint32_t, uint32_t>::iterator i = t_keyIndexs.find(_arrayId); i != t_keyIndexs.end(); ++i)
+	{
+		PResValue t_pArrayEntry = _specData->getEntry(i.key());
+		EValueItemType t_entryType = t_pArrayEntry->getValueType();
+		Q_ASSERT(t_entryType == eValueItemType_array);
+		TTableMapEntry* t_pMapEntry = reinterpret_cast<TTableMapEntry*>(t_pArrayEntry.get());
+		for (int j = _nextIndex; j < t_pMapEntry->pairs.size(); ++j)
+		{
+			PResValue& t_pValueEntry = t_pMapEntry->pairs[j];
+			if (t_pValueEntry.isNull())
+				continue;
+			Res_value* t_pValue = NULL;
+			t_pValueEntry->getValue(&t_pValue);
+			if (t_pValue->dataType != Res_value::_DataType::TYPE_STRING)
+				continue;
+			PArscRichString t_richString = m_parser->getStringPool()->getGuidRef(t_pValue->data);
+			if (t_richString != NULL && isAsciiOnly(t_richString->string))
+			{
+				QTreeWidgetItem* t_pArrayWidgetItem = findTopTreeItemByID(i.key());
+				t_pArrayWidgetItem->setExpanded(true);
+				QTreeWidgetItem* t_pArrayItemWidgetItem = findChildTreeItemByID(t_pArrayWidgetItem, j);
+				m_TW_value->setCurrentItem(t_pArrayItemWidgetItem);
+				m_TW_value->scrollToItem(t_pArrayItemWidgetItem);
+				return;
+			}
+		}
+		//只有第一个数组是从_nextIndex开始找，后续的数组都是从0开始找
+		_nextIndex = 0;
+	}
 }
 void QResArscEditor::editValueInit_TablePackage(QTreeWidgetItem* _treeItem, QTreeWidgetItem* _valueItem)
 {
@@ -961,5 +1065,30 @@ QTreeWidgetItem* QResArscEditor::onRefreshXmlElement(QTreeWidgetItem* _parent, c
 	t_ElementItem->setData(0, eTreeItemRole_value, _v);
 	return t_ElementItem;
 }
-
+QTreeWidgetItem* QResArscEditor::findTopTreeItemByID(uint32_t _id)
+{
+	int t_ItemCount = m_TW_value->topLevelItemCount();
+	for (int i = 0; i < t_ItemCount; ++i)
+	{
+		QTreeWidgetItem* t_pItem = m_TW_value->topLevelItem(i);
+		if (t_pItem->data(0, eValueItemRole_id).toUInt() == _id)
+		{
+			return t_pItem;
+		}
+	}
+	return NULL;
+}
+QTreeWidgetItem* QResArscEditor::findChildTreeItemByID(QTreeWidgetItem* _parent, uint32_t _id)
+{
+	int t_ItemCount = _parent->childCount();
+	for (int i = 0; i < t_ItemCount; ++i)
+	{
+		QTreeWidgetItem* t_pItem = _parent->child(i);
+		if (t_pItem->data(0, eValueItemRole_id).toUInt() == _id)
+		{
+			return t_pItem;
+		}
+	}
+	return NULL;
+}
 

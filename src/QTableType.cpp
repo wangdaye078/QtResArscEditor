@@ -318,9 +318,9 @@ void TSpecificData::readBuff(const char* _pBegin, uint32_t _default_entrycount)
 	QVector<uint32_t> t_entryOffsets;
 	bool t_isOffset16 = (m_tableType.flags & TYPE_FLAG_OFFSET16) != 0;
 	bool t_isSparse = (m_tableType.flags & TYPE_FLAG_SPARSE) != 0;
-
 	if (t_isSparse)
 	{
+		Q_ASSERT(_default_entrycount > 0);
 		m_tableType.entryCount = _default_entrycount;
 		t_entryOffsets.resize(m_tableType.entryCount);
 		//解压缩处理，entryOffsets是压缩后的数据，里面的值是一个uint32_t，低16位是原始entry的索引，高16位是原始entry的偏移量/4
@@ -336,10 +336,7 @@ void TSpecificData::readBuff(const char* _pBegin, uint32_t _default_entrycount)
 		{
 			const uint16_t* t_pentryOffset = reinterpret_cast<const uint16_t*>(t_pBuff);
 			for (uint32_t i = 0; i < t_entryCount; ++i)
-			{
-				uint32_t t_entryOffset = t_pentryOffset[i];
-				t_entryOffsets[i] = (t_entryOffset == ResTable_type::NO_ENTRY16) ? ResTable_type::NO_ENTRY : t_entryOffset * 4;
-			}
+				t_entryOffsets[i] = (t_pentryOffset[i] == ResTable_type::NO_ENTRY16) ? ResTable_type::NO_ENTRY : t_pentryOffset[i] * 4;
 		}
 		else
 			memcpy(t_entryOffsets.data(), t_pBuff, m_tableType.entryCount * sizeof(uint32_t));

@@ -201,6 +201,20 @@
         <source>Element Name:</source>
         <translation>节点名：</translation>
     </message>
+    <message>
+        <source>The specified namespace prefix does not exist !</source>
+        <translation>指定的命名空间前缀不存在 !</translation>
+    </message>
+    <message>
+        <source>The specified namespace prefix does not support adding !</source>
+        <translation>参考知识
+54/5000
+Reference Knowledge 54/5000 Translation Machine · Information Technology: The namespace prefix specified does not support adding
+
+划译
+
+指定的命名空间前缀不支持添加 !</translation>
+    </message>
 </context>
 <context>
     <name>QResArscEditorUI</name>
@@ -303,6 +317,10 @@
     <message>
         <source>Save ARSC File As</source>
         <translation>另存为 ARSC 文件</translation>
+    </message>
+    <message>
+        <source>FindNextAscii</source>
+        <translation>查找下一个纯ASCII字符串</translation>
     </message>
 </context>
 </TS>

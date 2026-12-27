@@ -42,6 +42,7 @@ void QResArscEditorUI::RetranslateUi(void)
 	m_AC_AddAllValue->setText(tr("AddAllValue"));
 	m_AC_DeleteValue->setText(tr("DeleteValue"));
 	m_AC_EditValue->setText(tr("EditValue"));
+	m_AC_FindNextAscii->setText(tr("FindNextAscii"));
 	m_AC_ExpandAll->setText(tr("ExpandAll"));
 	m_AC_AddAttribute->setText(tr("AddAttribute"));
 	m_AC_DeleteAttribute->setText(tr("DeleteAttribute"));
@@ -144,6 +145,8 @@ void QResArscEditorUI::CreateControl(void)
 	m_AC_DeleteValue->setObjectName(QString::fromUtf8("m_AC_DeleteValue"));
 	m_AC_EditValue = new QAction(this);
 	m_AC_EditValue->setObjectName(QString::fromUtf8("m_AC_EditValue"));
+	m_AC_FindNextAscii = new QAction(this);
+	m_AC_FindNextAscii->setObjectName(QString::fromUtf8("m_AC_FindNextAscii"));
 	m_AC_ExpandAll = new QAction(this);
 	m_AC_ExpandAll->setObjectName(QString::fromUtf8("m_AC_ExpandAll"));
 	m_AC_AddAttribute = new QAction(this);
@@ -185,6 +188,7 @@ void QResArscEditorUI::CreateControl(void)
 	connect(m_AC_AddAllValue, SIGNAL(triggered()), this, SLOT(onAddAllValueTriggered_slot()));
 	connect(m_AC_DeleteValue, SIGNAL(triggered()), this, SLOT(onDeleteValueTriggered_slot()));
 	connect(m_AC_EditValue, SIGNAL(triggered()), this, SLOT(onEditValueTriggered_slot()));
+	connect(m_AC_FindNextAscii, SIGNAL(triggered()), this, SLOT(onFindNextAsciiTriggered_slot()));
 	connect(m_AC_ExpandAll, SIGNAL(triggered()), this, SLOT(onExpandAllTriggered_slot()));
 	connect(m_AC_AddAttribute, SIGNAL(triggered()), this, SLOT(onAddAttributeTriggered_slot()));
 	connect(m_AC_DeleteAttribute, SIGNAL(triggered()), this, SLOT(onDeleteAttributeTriggered_slot()));

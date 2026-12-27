@@ -107,68 +107,6 @@ QString QTablePackage::getTypeString(uint32_t _index) const
 {
 	return m_typeStringPool.getGuidRef(_index)->string;
 }
-/*
-void onTraversalSpec(TSpecificData** t_specData, const ResTable_config& _config, const QString& _packageName, ETreeItemType _type, uint32_t _typeId, const QString& _name, const QVariant& _v)
-{
-	PSpecificData t_pSpecificData = _v.value<PSpecificData>();
-	ResTable_config t_config = t_pSpecificData->getTType().config;
-	if (t_config == _config)
-		*t_specData = t_pSpecificData.get();
-}
-QString QTablePackage::getReference(const ResTable_config& _config, qint32 _data) const
-{
-	if ((_data >> 24) == 1 && (_data & 0xFF0000) != 0)
-		//0x01xxxxxx，表示public资源
-		return g_publicFinal->getDataName(_data)->string;
-	else if ((_data >> 24) == 1 && (_data & 0xFF0000) == 0)
-		//0x0100xxxx
-		return QString("0x%1").arg(_data, 8, 16, QChar('0'));
-	else
-	{
-		uint32_t t_typeID = (_data & 0xFF0000) >> 16;
-		uint32_t t_ID = _data & 0xFFFF;
-
-		PTableType t_pTableType = m_tableType[t_typeID];
-		TSpecificData* t_specData = NULL;
-		t_pTableType->traversalData(std::bind(&onTraversalSpec, &t_specData, _config, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5), "", 0, "");
-
-		if (t_specData == NULL)
-			t_specData = t_pTableType->getDefaultSpec().get();
-
-		Q_ASSERT(t_ID < t_specData->getEntryCount());
-		PResValue t_value = t_specData->getEntry(t_ID);
-		if (t_value.isNull())
-		{
-			t_specData = t_pTableType->getDefaultSpec().get();
-			t_value = t_specData->getEntry(t_ID);
-		}
-
-		//默认的那组也没有数据，这种情况是存在的，某些数据只存在特定的组，但是这种数据似乎不太会成为其他不同config组的引用
-		if (t_value.isNull())
-			return "not find!";
-		EValueItemType t_valueItemType = t_value->getValueType();
-		switch (t_valueItemType)
-		{
-		case eValueItemType_value:
-			{
-				TTableValueEntry* t_pValueEntry = reinterpret_cast<TTableValueEntry*>(t_value.get());
-				if (t_pValueEntry->value.dataType == Res_value::_DataType::TYPE_DYNAMIC_REFERENCE || t_pValueEntry->value.dataType == Res_value::_DataType::TYPE_REFERENCE)
-					return getReference(_config, t_pValueEntry->value.data);
-				else if (t_pValueEntry->value.dataType == Res_value::_DataType::TYPE_STRING)
-					return QString("@%1/%2").arg(m_typeStringPool.getGuidRef(t_typeID - 1)->string).arg(encodeRichText(t_pValueEntry->svalue.get()));
-				else
-					return resValue2String("", t_pValueEntry->value, t_pValueEntry->svalue);
-			}
-			break;
-		default:
-			Q_ASSERT(false);
-			return "error";
-			break;
-
-		}
-	}
-}
-*/
 uint32_t QTablePackage::keyGuidToIndex(uint32_t _guid) const
 {
 	return m_keyStringPool.getRefIndex(m_keyStringPool.getGuidRef(_guid));
